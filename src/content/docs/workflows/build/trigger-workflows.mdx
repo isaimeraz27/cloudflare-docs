@@ -67,6 +67,45 @@ To bind to a Workflow from your Workers code, you need to define a [binding](/wo
 
 The `binding = "MY_WORKFLOW"` line defines the JavaScript variable that our Workflow methods are accessible on, including `create` (which triggers a new instance) or `get` (which returns the status of an existing instance).
 
+### Create and get instances from a Worker
+
+This example shows how you can manage Workflows from within a Worker, including:
+
+- Retrieving the status of an existing Workflow instance by its ID
+- Creating (triggering) a new Workflow instance
+- Returning the status of a given instance ID
+
+```ts title="src/index.ts"
+interface Env {
+	MY_WORKFLOW: Workflow;
+}
+
+export default {
+	async fetch(req: Request, env: Env) {
+		// Get instanceId from query parameters
+		const instanceId = new URL(req.url).searchParams.get("instanceId");
+
+		// If an ?instanceId=<id> query parameter is provided, fetch the status
+		// of an existing Workflow by its ID.
+		if (instanceId) {
+			let instance = await env.MY_WORKFLOW.get(instanceId);
+			return Response.json({
+				status: await instance.status(),
+			});
+		}
+
+		// Else, create a new instance of our Workflow, passing in any (optional)
+		// params and return the ID.
+		const newId = crypto.randomUUID();
+		let instance = await env.MY_WORKFLOW.create({ id: newId });
+		return Response.json({
+			id: instance.id,
+			details: await instance.status(),
+		});
+	},
+};
+```
+
 ### Schedule a Workflow directly
 
 If you want to create Workflow instances on a recurring interval, add a `schedules` array (up to 100 cron expressions per account) to the Workflow binding in your Wrangler configuration:
@@ -121,45 +160,6 @@ Configure schedules on the Worker that defines the Workflow. When you [update th
 To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and a `next_instance` value, which is the ID of the next scheduled instance. A missing or empty `schedules` field means no schedules are configured. You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard.
 
 Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.crons`).
-
-### Create and get instances from a Worker
-
-This example shows how you can manage Workflows from within a Worker, including:
-
-- Retrieving the status of an existing Workflow instance by its ID
-- Creating (triggering) a new Workflow instance
-- Returning the status of a given instance ID
-
-```ts title="src/index.ts"
-interface Env {
-	MY_WORKFLOW: Workflow;
-}
-
-export default {
-	async fetch(req: Request, env: Env) {
-		// Get instanceId from query parameters
-		const instanceId = new URL(req.url).searchParams.get("instanceId");
-
-		// If an ?instanceId=<id> query parameter is provided, fetch the status
-		// of an existing Workflow by its ID.
-		if (instanceId) {
-			let instance = await env.MY_WORKFLOW.get(instanceId);
-			return Response.json({
-				status: await instance.status(),
-			});
-		}
-
-		// Else, create a new instance of our Workflow, passing in any (optional)
-		// params and return the ID.
-		const newId = crypto.randomUUID();
-		let instance = await env.MY_WORKFLOW.create({ id: newId });
-		return Response.json({
-			id: instance.id,
-			details: await instance.status(),
-		});
-	},
-};
-```
 
 ### Inspect a Workflow's status
 
@@ -432,7 +432,6 @@ If the child Workflow fails to start, the step will fail and be retried accordin
 
 ### Deployments and versions
 
-- **Workflow ID**: A Workflow's ID persists across all deployments of your Worker.
 - **Code that new instances run**: New instances of a Workflow always run the currently deployed Worker code. After you deploy a Worker version to 100% of traffic, every new instance runs that version.
 - **Version of a running instance**: To check which Worker version an instance runs, add a [version metadata binding](/workers/runtime-apis/bindings/version-metadata/) to your Worker and log `this.env.CF_VERSION_METADATA.id` from your Workflow.
 

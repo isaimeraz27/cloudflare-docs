@@ -118,7 +118,7 @@ Use the latest Wrangler release when configuring Workflow schedules. If your loc
 
 Configure schedules on the Worker that defines the Workflow. When you [update the Workflow definition](/api/resources/workflows/methods/update/), include every schedule you want to keep. Set `schedules` to `[]` to remove them all. Deploying another Worker that binds to this Workflow leaves its schedules unchanged.
 
-To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and the time of the `next_instance`. A missing or empty `schedules` field means no schedules are configured. You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard.
+To see which schedules are configured, use [Get Workflow details](/api/resources/workflows/methods/get/). Each entry in `schedules` has a `cron` expression and a `next_instance` value, which is the ID of the next scheduled instance. A missing or empty `schedules` field means no schedules are configured. You can also view, add, and remove schedules on the **Settings** page for your Workflow in the Cloudflare dashboard.
 
 Workflow schedules are separate from Worker [Cron Triggers](/workers/configuration/cron-triggers/) (`triggers.crons`).
 
